@@ -50,6 +50,14 @@ resource "vault_kubernetes_secret_backend_role" "kubernetes_backend_roles" {
   depends_on = [
     vault_kubernetes_secret_backend.kubernetes_backend_config
   ]
+
+  lifecycle {
+    # JSON roles bypass the variable type check: catch a default TTL above the max TTL at plan time, not at apply.
+    precondition {
+      condition     = lookup(each.value, "token_default_ttl", 1200) <= lookup(each.value, "token_max_ttl", 1800)
+      error_message = "Role ${each.key}: token_default_ttl must not exceed token_max_ttl."
+    }
+  }
 }
 
 # ------------------------------------------------------------------------------
